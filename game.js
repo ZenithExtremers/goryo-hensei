@@ -189,7 +189,7 @@ function frame(ts) {
   const play = G && G.st !== 'end', t = G ? (G.st === 'play' || G.st === 'fail' ? now() : G.lt) : P / 1000; if (G && G.st === 'play') step(t);
   if (G && G.st === 'end' && $('res').hidden) return; const u = G ? t - lag() : t;
   let ph = t * 2 % 1, bn = Math.floor(t * 2); if (G) { const b = G.s.beats; while (G.bi < b.length - 2 && b[G.bi + 1] <= u) G.bi++; ph = clamp((u - b[G.bi]) / (b[G.bi + 1] - b[G.bi]), 0, 1); bn = G.bi; }
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); if (!G) { g.fillStyle = THEMES[set.theme].sky[0]; g.fillRect(0, 0, W, H); g.translate(-W * .14, H * .2); g.scale(.8, .8); } g.drawImage(back, 0, 0, W, H);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); if (!G) { g.fillStyle = THEMES[set.theme].sky[0]; g.fillRect(0, 0, W, H); g.translate(-W * .1, H * .24); g.scale(.72, .72); } g.drawImage(back, 0, 0, W, H);
   const beat = Math.pow(1 - ph, 2);
   if (play) {
     const ap = 2.9 / (1 + set.speed * .38); // 音符が出てから届くまでの秒
