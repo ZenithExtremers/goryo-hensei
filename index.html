@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>五両編成</title>
+<meta name="claude:search" content="五両編成は、手持ちの音楽ファイルを選ぶと歌かリズムに合わせた譜面を自動で作る、横向きの6レーン音楽ゲーム（音ゲー）。色ちがいのTシャツを着た真顔の6人が列車の前で踊り、ミスすると遅延がたまる。タップ・長押し・フリックのノーツがあり、自分で譜面を作るエディタや、譜面をコードでやりとりする機能もある。難しさは各停・急行・特急・新幹線の4段階。">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0a0c26"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--red:#ce1b0e;--yel:#ffd84a;--panel:#10132f;--line:#3b427f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0c26;color:var(--ink);overscroll-behavior:none}
+body{font:500 15px/1.5 "M PLUS 1","Hiragino Sans",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#0a0c26}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;font-weight:800;color:inherit;border:0;border-radius:8px;min-height:44px;padding:6px 14px;background:var(--line);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}button:disabled{opacity:.45}
+.go{background:var(--red);font-size:19px;min-height:54px}.ask{background:#fff;color:#1b1d33}
+[hidden]{display:none!important}
+#menu{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,48%)}
+#logo{align-self:start;padding:14px 0 0 max(18px,env(safe-area-inset-left))}
+h1{font:400 clamp(34px,6.4vmax,64px)/1.05 "Dela Gothic One","M PLUS 1",sans-serif;margin:0;text-shadow:0 3px 0 #0a0c26,0 0 18px #0a0c26}
+#panel{background:var(--panel);padding:12px max(16px,env(safe-area-inset-right)) 12px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;touch-action:pan-x pan-y}
+#panel>*{flex:none}
+.row{display:flex;gap:8px;align-items:center}.row>.g{flex:1}
+#songs{display:flex;flex-direction:column;gap:6px}
+.song{display:flex;gap:6px}.song button:first-child{flex:1;text-align:left;line-height:1.25;background:#1d2250}
+.song[aria-current=true] button:first-child{background:#fff;color:#1b1d33}
+.song span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.song small{font-weight:500;font-size:13px}
+#follow button{background:#1d2250;padding:6px 4px}#follow .note{flex:none}#cpanel{display:flex;flex-direction:column;gap:6px}#clist{display:flex;flex-direction:column;gap:6px}
+.chart{text-align:left;background:#1d2250;line-height:1.3}.chart[aria-pressed=true]{background:#fff;color:#1b1d33}.chart small{font-weight:500;font-size:13px}
+.box{background:var(--panel);border-radius:10px;padding:12px 16px;width:min(600px,92vw);max-height:96%;overflow:auto;display:flex;flex-direction:column;gap:7px;text-align:left}
+.box h2{margin:0;font-size:18px}.box input,.box textarea{font:inherit;font-size:16px;background:#1d2250;color:#fff;border:0;border-radius:8px;padding:8px 10px;width:100%}.box textarea{height:90px;resize:none;font-size:13px;word-break:break-all}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pick button{background:#1d2250;line-height:1.25}.pick button[aria-pressed=true]{background:var(--yel);color:#1b1d33}.pick small{display:block;font-weight:500;font-size:13px}
+#ed{position:absolute;inset:0;background:#0a0c26}#ecv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.etool{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;gap:4px;padding:6px;overflow-y:auto;touch-action:pan-y}
+#etl{left:0;width:15%;padding-left:max(6px,env(safe-area-inset-left))}#etr{right:0;width:36%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;padding-right:max(6px,env(safe-area-inset-right))}
+.etool button{min-height:40px;padding:2px 4px;font-size:13px;line-height:1.2;background:#1d2250}.etool button[aria-pressed=true]{background:var(--yel);color:#1b1d33}.etool .w{grid-column:span 2}.etool .hot{background:var(--red)}.etool .ask{background:#fff;color:#1b1d33}
+#ename{grid-column:span 2;font:inherit;font-size:16px;min-height:40px;background:#1d2250;color:#fff;border:0;border-radius:8px;padding:0 8px}#follow button[aria-pressed=true]{background:#fff;color:#1b1d33}
+#levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#levels button{padding:4px 2px;line-height:1.25;background:#1d2250}#levels button[aria-pressed=true]{background:var(--yel);color:#1b1d33}#levels small{display:block;font-size:13px;font-weight:500}
+p{margin:0}.note{font-size:13px;color:#c3c8ef}.err{color:#ffb3a9;font-size:14px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+.set{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.step{display:flex;align-items:center;gap:4px}.step button{width:48px;padding:0}.step output{width:66px;text-align:center;font-weight:800}
+select{font:inherit;font-size:16px;min-height:44px;background:#1d2250;color:#fff;border:0;border-radius:8px;padding:0 10px}
+#bar{height:10px;border-radius:5px;background:#1d2250;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--yel)}
+#pause{position:absolute;top:8px;right:max(10px,env(safe-area-inset-right));width:48px;background:#0a0c26b0}
+.over{position:absolute;inset:0;background:#0a0c26d9;display:grid;place-content:center;gap:12px;text-align:center}
+#res{grid-template-columns:auto auto;gap:8px 32px;align-content:center;justify-content:center;align-items:center;text-align:left}
+#rank{font:400 clamp(30px,6vmax,56px)/1.1 "Dela Gothic One","M PLUS 1",sans-serif}#pts{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+#tab{border-collapse:collapse;font-weight:800}#tab td{padding:1px 0 1px 18px;text-align:right;font-variant-numeric:tabular-nums}#tab th{text-align:left}
+#res .row{grid-column:1/-1;justify-content:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app"><canvas id="cv"></canvas>
+<div id="menu"><div id="logo"><h1>五両編成</h1></div>
+<div id="panel">
+  <button id="add" class="ask">曲を入れる</button><input id="file" type="file" accept="audio/*,video/mp4,.mp3,.m4a,.aac,.wav,.ogg,.flac" multiple hidden>
+  <div id="work" hidden><p id="wmsg"></p><div id="bar"><i></i></div></div>
+  <p id="err" class="err" role="alert" hidden></p>
+  <p id="empty" class="note">スマホに入っている音楽ファイル（mp3・m4a・wavなど）を選ぶと、譜面を自動で作ります。曲はこの端末の中だけに保存され、どこにも送りません。Apple MusicやSpotifyなど、配信アプリの曲は使えません。</p>
+  <div id="songs"></div>
+  <div id="follow" class="row" role="group" aria-label="譜面の種類"><span class="note">譜面</span><button class="g" data-f="sing">歌</button><button class="g" data-f="beat">リズム</button><button class="g" data-f="custom">創作譜面</button></div>
+  <div id="cpanel" hidden><div id="clist"></div><div class="row"><button id="cnew" class="g ask">新しく作る</button><button id="cedit" class="g">編集</button></div><div class="row"><button id="ccode" class="g">コード</button><button id="cimp" class="g">読み込む</button><button id="cdel" class="g">消す</button></div></div>
+  <div id="levels" role="group" aria-label="難しさ"></div>
+  <button id="go" class="go" disabled>発車</button>
+  <details><summary>設定</summary><div class="set">
+    <label for="theme">背景</label><select id="theme"></select>
+    <span>音符の速さ</span><div class="step"><button data-k="speed" data-d="-1" aria-label="遅く">−</button><output id="o-speed"></output><button data-k="speed" data-d="1" aria-label="速く">＋</button></div>
+    <span>判定のずれ</span><div class="step"><button data-k="offset" data-d="-10" aria-label="早める">−</button><output id="o-offset"></output><button data-k="offset" data-d="10" aria-label="遅らせる">＋</button></div>
+    <span>たたく音</span><button id="sfx"></button>
+  </div><p class="note">音が出ないときは、消音モードを切ってください。Bluetoothのイヤホンは音が遅れるので、1回遊んだあと結果画面の「ずれを直す」を押すと合います。</p></details>
+</div></div>
+<button id="pause" aria-label="一時停止" hidden>❚❚</button>
+<div id="halt" class="over" hidden><h1>停車中</h1><button id="resume" class="go">運転再開</button><button id="retry">最初から</button><button id="quit">やめる</button></div>
+<div id="newc" class="over" hidden><div class="box"><h2>新しい創作譜面</h2><input id="nname" maxlength="30" aria-label="譜面の名前">
+  <div class="pick" id="nfrom"><button data-n="blank" aria-pressed="true">白紙から<small>何もない所から置く</small></button><button data-n="auto">自動譜面から<small>下敷きにして直す</small></button><button data-n="rec">たたいて記録<small>曲に合わせてたたく</small></button></div>
+  <div class="row" id="nauto" hidden><select id="nfol" class="g" aria-label="合わせ方"><option value="sing">歌に合わせる</option><option value="beat">リズムに合わせる</option></select><select id="nlv" class="g" aria-label="難しさ"></select></div>
+  <div class="row"><span>判定のきびしさ</span><select id="njd" aria-label="判定のきびしさ"></select><button id="nok" class="g go">作る</button><button id="nno">やめる</button></div></div></div>
+<div id="codeb" class="over" hidden><div class="box"><h2 id="ctitle"></h2><p id="cnote" class="note"></p><textarea id="ctext" aria-label="譜面のコード" spellcheck="false"></textarea><p id="cmsg" class="note" role="status"></p><div class="row"><button id="cact" class="g go"></button><button id="cclose">閉じる</button></div></div></div>
+<div id="ed" hidden><canvas id="ecv"></canvas>
+  <div id="etl" class="etool" role="group" aria-label="置くもの"><button data-t="tap" aria-pressed="true">タップ</button><button data-t="hold">長押し</button><button data-t="flick">フリック</button><button data-t="hflick">長押し＋フリック</button><button data-t="sel">範囲を選ぶ</button></div>
+  <div id="etr" class="etool"><button id="eplay" class="w hot">▶ 再生</button><button id="erate">速さ 1倍</button><button id="ediv">細かさ 1/4</button><button id="ezo">縮小</button><button id="ezi">拡大</button><button id="eundo">↶ 戻す</button><button id="eredo">↷ 進む</button><button id="ecopy">コピー</button><button id="epaste">貼り付け</button><button id="emir">左右反転</button><button id="edel">範囲を消す</button><button id="erec">●記録</button><button id="etest">試す</button><button id="ejd">判定：特急</button><input id="ename" maxlength="30" aria-label="譜面の名前"><button id="eclose" class="ask">閉じる</button></div>
+</div>
+<div id="res" class="over" hidden><div><p id="rsong" class="note"></p><div id="rank"></div><div id="pts"></div><p id="rnote"></p></div><table id="tab"></table><div class="row"><button id="fix">ずれを直す</button><button id="again" class="go">もう一度</button><button id="back">曲えらび</button></div></div>
+</div>
+<script src="analyze.js"></script><script src="art.js"></script><script src="game.js"></script><script src="editor.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) { // 開くたびに新しい版を確かめ、入れ替わったら読み込み直す
+  let had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); had = true; });
+  navigator.serviceWorker.register('sw.js').then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }).catch(() => {}); }</script>
+</body></html>
