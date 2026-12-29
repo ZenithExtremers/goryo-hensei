@@ -27,10 +27,18 @@ async function makeCharts(ab, name) { // 左右の音を22050Hzにして解析�
   let seed = ab.length; for (const ch of name) seed = (seed * 31 + ch.codePointAt(0)) >>> 0;
   const a = await analyzeSong(r.getChannelData(0), r.getChannelData(1), seed, p => prog(.3 + p * .65)); delete a.voc; return a;
 }
+function id3Title(u) { // mp3 の曲名（ID3v2 の TIT2）を読む
+  if (u[0] !== 73 || u[1] !== 68 || u[2] !== 51) return ''; const v = u[3], size = (u[6] << 21) | (u[7] << 14) | (u[8] << 7) | u[9]; let i = 10;
+  while (i + 10 < Math.min(u.length, size + 10)) {
+    const id = String.fromCharCode(u[i], u[i + 1], u[i + 2], u[i + 3]), n = v === 4 ? (u[i + 4] << 21) | (u[i + 5] << 14) | (u[i + 6] << 7) | u[i + 7] : (u[i + 4] << 24) | (u[i + 5] << 16) | (u[i + 6] << 8) | u[i + 7]; if (!n || !/^[A-Z0-9]{4}$/.test(id)) break;
+    if (id === 'TIT2') { const e = u[i + 10], b = u.subarray(i + 11, i + 10 + n); return new TextDecoder(e === 1 ? 'utf-16' : e === 2 ? 'utf-16be' : e === 3 ? 'utf-8' : 'shift_jis').decode(b).replace(/\0/g, '').trim(); }
+    i += 10 + n;
+  } return '';
+}
 async function addFiles(files) {
   audio(); $('err').hidden = true; $('add').disabled = true; $('work').hidden = false; $('go').disabled = true; let msg = '';
   for (const f of files) {
-    const name = f.name.replace(/\.[^.]+$/, '') || '曲'; $('wmsg').textContent = `「${name}」の譜面を作っています`; prog(.03);
+    let name = f.name.replace(/\.[^.]+$/, '') || '曲'; try { name = id3Title(new Uint8Array(await f.slice(0, 262144).arrayBuffer())) || name; } catch {} $('wmsg').textContent = `「${name}」の譜面を作っています`; prog(.03);
     try {
       const buf = await f.arrayBuffer(); let ab; try { ab = await decode(ac, buf.slice(0)); } catch { throw new Error('decode'); }
       if (ab.duration < 12) throw new Error('short'); if (ab.duration > 900) throw new Error('long'); prog(.2);
@@ -49,7 +57,10 @@ const charts = s => s.custom || (s.custom = []), chosen = s => s && charts(s).fi
 const opts = () => set.follow === 'custom' ? { chart: chosen(cur()) } : {};
 const chartOf = (s, i) => (set.follow === 'sing' && s.sing || s.charts)[i], key = (s, i) => s.id + '|' + i + (set.follow === 'sing' ? '|s' : '');
 const mmss = d => Math.floor(d / 60) + ':' + String(Math.floor(d % 60)).padStart(2, '0');
-let sure = null, sureC = 0;
+let sure = null, sureC = 0, renId = null;
+$('rno').onclick = () => { $('ren').hidden = true; };
+$('rok').onclick = () => { const s = songs.find(x => x.id === renId), v = $('rname').value.trim(); if (s && v) { s.name = v.slice(0, 60); putMeta(s); } $('ren').hidden = true; menu(); };
+$('rname').onkeydown = e => { if (e.key === 'Enter') $('rok').click(); };
 function menu() {
   const c = cur(), cus = set.follow === 'custom', ch = chosen(c); $('empty').hidden = songs.length > 0; $('go').disabled = !c || cus && !ch; $('go').textContent = !c ? '発車' : cus ? (ch ? '「' + ch.name + '」で発車' : '譜面を選んでください') : LEVELS[set.level].name + 'で発車';
   $('levels').hidden = cus; $('cpanel').hidden = !cus || !c; for (const id of ['cedit', 'ccode', 'cdel']) $(id).disabled = !ch; $('cdel').textContent = sureC ? '本当に消す？' : '消す';
@@ -57,7 +68,7 @@ function menu() {
   $('songs').replaceChildren(...songs.map(s => {
     const d = document.createElement('div'), b = document.createElement('button'), n = document.createElement('span'), m = document.createElement('small'), x = document.createElement('button'), hi = best[key(s, set.level)];
     d.className = 'song'; d.setAttribute('aria-current', s === c); n.textContent = s.name; m.textContent = `${mmss(s.dur)}　BPM ${s.bpm}` + (hi ? `　最高 ${hi.toLocaleString()}` : ''); b.append(n, m); b.onclick = () => { set.song = s.id; sure = null; save(); menu(); };
-    x.textContent = sure === s.id ? '消す？' : '×'; x.setAttribute('aria-label', s.name + 'を消す'); x.onclick = () => { if (sure === s.id) { sure = null; delSong(s.id); } else { sure = s.id; menu(); } }; d.append(b, x); return d;
+    const rn = document.createElement('button'); rn.className = 'ren'; rn.textContent = '✎'; rn.setAttribute('aria-label', s.name + 'の曲名を変える'); rn.onclick = () => { renId = s.id; $('rname').value = s.name; $('ren').hidden = false; $('rname').focus(); }; x.textContent = sure === s.id ? '消す？' : '×'; x.setAttribute('aria-label', s.name + 'を消す'); x.onclick = () => { if (sure === s.id) { sure = null; delSong(s.id); } else { sure = s.id; menu(); } }; d.append(b, rn, x); return d;
   }));
   $('levels').replaceChildren(...LEVELS.map((l, i) => { const b = document.createElement('button'), m = document.createElement('small'); b.append(l.name, m); m.textContent = c ? (c.v === 4 ? chartOf(c, i).length + '個' : '作り直し') : '—'; b.setAttribute('aria-pressed', i === set.level); b.onclick = () => { set.level = i; save(); menu(); }; return b; }));
   for (const b of document.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', b.dataset.f === set.follow);
@@ -99,7 +110,7 @@ const JUDGE = [['定時！', '#ffe36b', .05, 1], ['良好', '#8ff0a4', .095, .7]
 let G = null, buffers = { id: null, ab: null };
 const men = COL.map(() => ({ p: POSES.base.slice(), to: POSES.base, back: 0, n: 0, glow: 0 }));
 async function getBuf(s) { audio(); if (buffers.id !== s.id) { const d = await getData(s.id); buffers = { id: s.id, ab: await decode(ac, d.slice(0)) }; } return buffers.ab; }
-async function start(o = {}) {
+async function start(o = {}) { men.forEach(m => { m.back = 1; });
   const s = o.song || cur(); if (!s) return; audio(); $('go').disabled = true; $('go').textContent = '乗車中…';
   try { await getBuf(s);
     if (!o.chart && s.v !== 4) { $('wmsg').textContent = `「${s.name}」の譜面を作り直しています`; $('work').hidden = false; prog(.1); const buf = await getData(s.id); Object.assign(s, await makeCharts(buffers.ab, s.name)); await putSong(s, buf); $('work').hidden = true; } }
@@ -163,16 +174,29 @@ function step(t) {
   if (t > G.end + .5) result(true);
 }
 const score = () => G.units ? Math.round(1e6 * (.9 * G.sum / G.units + .1 * G.max / G.units)) : 0;
+const RANKS = [['完全定時運行', '#c9910c'], ['定時運行', '#057125'], ['ほぼ定時', '#014abb'], ['少し遅れて到着', '#6a3ea1'], ['なんとか到着', '#555a78'], ['運転見合わせ', '#ce1b0e']];
+let resT = 0;
 function result(ok) {
-  G.st = 'end'; stopSrc(); $('pause').hidden = true; const p = score(), k = G.o.chart ? G.s.id + '|c|' + G.o.chart.id : key(G.s, set.level), hi = ok && !G.o.test && p > (best[k] || 0); if (hi) best[k] = p; save();
-  $('rsong').textContent = G.o.chart ? `${G.s.name}「${G.o.chart.name}」` + (G.o.test ? '（試運転）' : '') : `${G.s.name}（${G.L.name}）`; $('back').textContent = $('quit').textContent = G.o.test ? 'エディタに戻る' : G.st === 'end' ? '曲えらび' : 'やめる'; $('rank').textContent = !ok ? '運転見合わせ' : G.cnt[3] === 0 ? '完全定時運行' : p >= 9e5 ? '定時運行' : p >= 75e4 ? 'ほぼ定時' : p >= 5e5 ? '少し遅れて到着' : 'なんとか到着';
-  $('pts').textContent = p.toLocaleString() + '点'; $('rnote').textContent = ok ? (hi ? '最高点を更新！' : `${G.delay}分遅れで終点に着きました`) : `${Math.round(clamp(G.lt / G.end, 0, 1) * 100)}%まで進みました`;
-  $('tab').innerHTML = JUDGE.map((j, i) => `<tr><th style="color:${j[1]}">${j[0]}</th><td>${G.cnt[i]}</td></tr>`).join('') + `<tr><th>最大コンボ</th><td>${G.max}</td></tr>`;
+  G.st = 'end'; stopSrc(); $('pause').hidden = true; const p = score(), k = G.o.chart ? G.s.id + '|c|' + G.o.chart.id : key(G.s, set.level), old = best[k] || 0, hi = ok && !G.o.test && p > old; if (hi) best[k] = p; save();
+  const r = !ok ? 5 : G.cnt[3] === 0 ? 0 : p >= 9e5 ? 1 : p >= 75e4 ? 2 : p >= 5e5 ? 3 : 4, d = new Date();
+  $('rsong').textContent = G.s.name; $('rmeta').textContent = (G.o.chart ? `創作譜面「${G.o.chart.name}」・判定は${G.L.name}` : `${G.L.name}・${set.follow === 'sing' ? '歌に合わせる' : 'リズムに合わせる'}`) + (G.o.test ? '・試運転' : '');
+  $('rdate').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  $('back').textContent = $('quit').textContent = G.o.test ? 'エディタに戻る' : '曲えらび';
+  $('rank').textContent = RANKS[r][0]; $('rank').style.color = RANKS[r][1];
+  $('rnote').textContent = !ok ? `${Math.round(clamp(G.lt / G.end, 0, 1) * 100)}%の地点で止まりました` : hi ? (old ? `最高点を更新！（+${(p - old).toLocaleString()}）` : '初めての記録！') : old && !G.o.test ? `最高 ${old.toLocaleString()}点` : '';
+  const tot = Math.max(1, G.cnt.reduce((a, b) => a + b, 0));
+  $('tab').innerHTML = JUDGE.map((j, i) => `<div class="jr"><span style="color:${['#b8860b', '#2a9b4e', '#2f6fd6', '#d8433a'][i]}">${j[0]}</span><div class="jb"><i style="background:${['#ffd84a', '#45cf72', '#5b9bff', '#ff8a7d'][i]}" data-w="${G.cnt[i] / tot * 100}"></i></div><span>${G.cnt[i]}</span></div>`).join('');
+  $('rmax').textContent = G.max; $('racc').textContent = (G.units ? G.sum / G.units * 100 : 0).toFixed(1) + '%'; $('rlate').textContent = G.delay + '分';
   const e = G.err.slice().sort((a, b) => a - b), m = e.length > 15 ? Math.round(e[e.length >> 1] * 100) * 10 : 0; $('fix').hidden = Math.abs(m) < 20; $('fix').disabled = false; $('fix').textContent = `ずれを直す（${m > 0 ? '+' : ''}${m}ms）`;
-  $('fix').onclick = () => { set.offset = clamp(set.offset + m, -300, 300); save(); $('fix').disabled = true; $('fix').textContent = '直しました'; }; $('res').hidden = false;
+  $('fix').onclick = () => { set.offset = clamp(set.offset + m, -300, 300); save(); $('fix').disabled = true; $('fix').textContent = '直しました'; };
+  const tk = $('res').firstElementChild; tk.style.animation = 'none'; tk.offsetWidth; tk.style.animation = ''; const st = $('rank'); st.style.animation = 'none'; st.offsetWidth; st.style.animation = '';
+  $('res').hidden = false; requestAnimationFrame(() => { for (const b of $('tab').querySelectorAll('i')) b.style.width = b.dataset.w + '%'; });
+  const t0 = performance.now(), slow = !matchMedia('(prefers-reduced-motion:reduce)').matches; cancelAnimationFrame(resT);
+  const up = () => { const q = slow ? Math.min(1, (performance.now() - t0) / 1100) : 1; $('pts').textContent = Math.round(p * (1 - (1 - q) ** 3)).toLocaleString() + '点'; if (q < 1) resT = requestAnimationFrame(up); }; up();
+  men.forEach((mm, i) => setTimeout(() => { mm.to = POSES[ok ? HITS[(i + r) % HITS.length] : 'down']; mm.back = performance.now() + (ok ? 1e7 : 1e7); mm.glow = ok ? 1 : 0; }, 120 * i));
 }
 function pause() { if (!G || G.st !== 'play') return; $('quit').textContent = G.o.test ? 'エディタに戻る' : 'やめる'; G.st = 'pause'; for (const id of [...G.down.keys()]) G.down.delete(id); G.press.fill(0); ac.suspend(); $('pause').hidden = true; $('halt').hidden = false; }
-function toMenu() { const t = G && G.o.test; stopSrc(); G = null; ac.resume(); for (const id of ['res', 'halt', 'pause']) $(id).hidden = true; if (t) { $('ed').hidden = false; return; } $('menu').hidden = false; menu(); fitTitle(); }
+function toMenu() { men.forEach(m => { m.back = 1; }); const t = G && G.o.test; stopSrc(); G = null; ac.resume(); for (const id of ['res', 'halt', 'pause']) $(id).hidden = true; if (t) { $('ed').hidden = false; return; } $('menu').hidden = false; menu(); fitTitle(); }
 $('go').onclick = () => start(opts()); $('again').onclick = () => start(G.o); $('retry').onclick = () => { ac.resume(); start(G.o); }; $('quit').onclick = $('back').onclick = toMenu; $('pause').onclick = pause;
 $('resume').onclick = () => { $('halt').hidden = true; G.st = 'count'; G.cnt3 = performance.now(); ac.resume().then(() => ac.suspend()); const me = G; setTimeout(() => { if (G !== me || G.st !== 'count') return; ac.resume().then(() => { if (G !== me) return; G.lp = 0; for (const n of G.notes) if (n.hold && !n.done) { n.done = 1; n.hold = 0; G.cnt[0]++; G.sum++; } G.st = 'play'; $('pause').hidden = false; }); }, 2400); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G && G.st === 'count') { G.st = 'play'; } pause(); } });

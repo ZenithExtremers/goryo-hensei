@@ -45,10 +45,23 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1d2250;color:#fff
 #bar{height:10px;border-radius:5px;background:#1d2250;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--yel)}
 #pause{position:absolute;top:8px;right:max(10px,env(safe-area-inset-right));width:48px;background:#0a0c26b0}
 .over{position:absolute;inset:0;background:#0a0c26d9;display:grid;place-content:center;gap:12px;text-align:center}
-#res{grid-template-columns:auto auto;gap:8px 32px;align-content:center;justify-content:center;align-items:center;text-align:left}
-#rank{font:400 clamp(30px,6vmax,56px)/1.1 "Dela Gothic One","M PLUS 1",sans-serif}#pts{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-#tab{border-collapse:collapse;font-weight:800}#tab td{padding:1px 0 1px 18px;text-align:right;font-variant-numeric:tabular-nums}#tab th{text-align:left}
-#res .row{grid-column:1/-1;justify-content:center}
+#res{background:#0a0c26b8;padding:8px;overflow:auto}
+.tkt{width:min(760px,96vw);background:#f6f0e1;color:#1b1d33;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px #0008;text-align:left;animation:tin .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes tin{from{transform:translateY(40px) rotate(-2deg);opacity:0}}
+.band{display:flex;height:8px}.band i{flex:1}.band i:nth-child(1){background:#dbb823}.band i:nth-child(2){background:#014abb}.band i:nth-child(3){background:#ce1b0e}.band i:nth-child(4){background:#057125}.band i:nth-child(5){background:#be4a56}.band i:nth-child(6){background:#f07a12}
+.thead{display:flex;justify-content:space-between;align-items:center;padding:6px 16px;border-bottom:2px dashed #1b1d3340;font-size:13px}.thead b{font:400 15px "Dela Gothic One","M PLUS 1",sans-serif;letter-spacing:.1em}
+.tbody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding:10px 16px}
+#rsong{margin:0;font-size:19px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rmeta{margin:2px 0 0;font-size:13px;color:#555a78}
+#pts{font:400 clamp(34px,6.5vmax,54px)/1.1 "Dela Gothic One","M PLUS 1",sans-serif;font-variant-numeric:tabular-nums;margin-top:6px}#rnote{margin:0;font-weight:800;color:#ce1b0e;min-height:1.4em}
+.tstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.tstat div{background:#1b1d330d;border-radius:8px;padding:4px 8px}.tstat small{display:block;font-size:12px;color:#555a78}.tstat b{font-size:18px;font-variant-numeric:tabular-nums}
+.tright{position:relative;display:flex;flex-direction:column;justify-content:center}
+#tab{display:flex;flex-direction:column;gap:5px}.jr{display:grid;grid-template-columns:5.2em minmax(0,1fr) 3em;align-items:center;gap:6px;font-weight:800;font-size:14px}.jr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.jb{height:12px;background:#1b1d3314;border-radius:6px;overflow:hidden}.jb i{display:block;height:100%;width:0;border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.stamp{position:absolute;right:-4px;bottom:-12px;transform:rotate(-14deg) scale(1);border:4px double currentColor;border-radius:10px;padding:4px 10px;font:400 clamp(16px,2.6vmax,22px)/1.15 "Dela Gothic One","M PLUS 1",sans-serif;text-align:center;background:#f6f0e1d9;animation:stamp .35s .8s both cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+@keyframes stamp{from{transform:rotate(-14deg) scale(2.6);opacity:0}}
+.tfoot{display:flex;gap:8px;justify-content:flex-end;padding:8px 16px 12px;border-top:2px dashed #1b1d3340}.tfoot button{min-width:96px}.tfoot #back,.tfoot #fix{background:#1b1d331f;color:#1b1d33}
+@media(max-width:560px){.tbody{grid-template-columns:1fr}}
+.song .ren{width:44px;padding:0;background:#1d2250}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app"><canvas id="cv"></canvas>
@@ -81,7 +94,17 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1d2250;color:#fff
   <div id="etl" class="etool" role="group" aria-label="置くもの"><button data-t="tap" aria-pressed="true">タップ</button><button data-t="hold">長押し</button><button data-t="flick">フリック</button><button data-t="hflick">長押し＋フリック</button><button data-t="sel">範囲を選ぶ</button></div>
   <div id="etr" class="etool"><button id="eplay" class="w hot">▶ 再生</button><button id="erate">速さ 1倍</button><button id="ediv">細かさ 1/4</button><button id="ezo">縮小</button><button id="ezi">拡大</button><button id="eundo">↶ 戻す</button><button id="eredo">↷ 進む</button><button id="ecopy">コピー</button><button id="epaste">貼り付け</button><button id="emir">左右反転</button><button id="edel">範囲を消す</button><button id="erec">●記録</button><button id="etest">試す</button><button id="ejd">判定：特急</button><input id="ename" maxlength="30" aria-label="譜面の名前"><button id="eclose" class="ask">閉じる</button></div>
 </div>
-<div id="res" class="over" hidden><div><p id="rsong" class="note"></p><div id="rank"></div><div id="pts"></div><p id="rnote"></p></div><table id="tab"></table><div class="row"><button id="fix">ずれを直す</button><button id="again" class="go">もう一度</button><button id="back">曲えらび</button></div></div>
+<div id="res" class="over" hidden><div class="tkt">
+  <div class="band"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="thead"><b>乗車記録</b><span id="rdate"></span></div>
+  <div class="tbody">
+    <div class="tleft"><h2 id="rsong"></h2><p id="rmeta"></p><div id="pts">0</div><p id="rnote"></p>
+      <div class="tstat"><div><small>最大コンボ</small><b id="rmax"></b></div><div><small>正確さ</small><b id="racc"></b></div><div><small>遅れ</small><b id="rlate"></b></div></div></div>
+    <div class="tright"><div id="tab"></div><div id="rank" class="stamp"></div></div>
+  </div>
+  <div class="tfoot"><button id="fix">ずれを直す</button><button id="back">曲えらび</button><button id="again" class="go">もう一度</button></div>
+</div></div>
+<div id="ren" class="over" hidden><div class="box"><h2>曲名を変える</h2><input id="rname" maxlength="60" aria-label="曲名"><div class="row"><button id="rok" class="g go">保存</button><button id="rno">やめる</button></div></div></div>
 </div>
 <script src="analyze.js"></script><script src="art.js"></script><script src="game.js"></script><script src="editor.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) { // 開くたびに新しい版を確かめ、入れ替わったら読み込み直す
