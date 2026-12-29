@@ -81,7 +81,7 @@ function size(force) {
   back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height; const b = back.getContext('2d'); b.scale(dpr, dpr); drawBack(b, W, H, yT, set.theme); lanes(b);
 }
 const pt = e => { const r = e.target === document ? null : 0, top = rot ? 0 : Math.max(0, (innerHeight - H) / 2); return rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY - top]; };
-const NL = 6, ex = (i, y) => { const f = (y - yT) / (H - yT), a = W * (.21 + .58 / NL * i), b = W * (-.04 + 1.08 / NL * i); return a + (b - a) * f; };
+const NL = 6, ex = (i, y) => { const f = (y - yT) / (H - yT), a = W * (.33 + .34 / NL * i), b = W * (.15 + .7 / NL * i); return a + (b - a) * f; };
 const quad = (c, i, y1, y2) => { c.beginPath(); c.moveTo(ex(i, y1), y1); c.lineTo(ex(i + 1, y1), y1); c.lineTo(ex(i + 1, y2), y2); c.lineTo(ex(i, y2), y2); c.closePath(); };
 function lanes(c) {
   for (let i = 0; i < NL; i++) { quad(c, i, yT, H); c.fillStyle = COL[i]; c.fill(); c.fillStyle = 'rgba(8,10,34,.42)'; c.fill(); }
@@ -194,7 +194,7 @@ function frame(ts) {
   if (play) {
     const ap = 2.9 / (1 + set.speed * .38); // 音符が出てから届くまでの秒
     for (let i = 0; i < NL; i++) if (G.press[i]) { quad(g, i, yT, H); g.fillStyle = LITE[i]; g.globalAlpha = .45; g.fill(); g.globalAlpha = 1; }
-    g.fillStyle = `rgba(255,255,255,${.8 + beat * .2})`; g.fillRect(0, yJ - 1.5, W, 3); // 判定線は線だけ
+    g.fillStyle = `rgba(255,255,255,${.8 + beat * .2})`; g.fillRect(ex(0, yJ) - 6, yJ - 1.5, ex(NL, yJ) - ex(0, yJ) + 12, 3); // 判定線は線だけ
     for (let i = 0; i < NL; i++) if (G.press[i]) { g.fillStyle = LITE[i]; g.fillRect(ex(i, yJ), yJ - 2.5, ex(i + 1, yJ) - ex(i, yJ), 5); }
     let last = G.i0; while (last < G.notes.length && G.notes[last].t < u + ap) last++;
     for (let k = G.i0; k < last; k++) { // 同時押し：同じ時刻の音符を金色の帯でつなぐ
@@ -218,7 +218,7 @@ function frame(ts) {
   for (const i of [0, 5, 1, 4, 2, 3]) {
     const m = men[i]; if (m.back && P > m.back) { m.to = POSES.base; m.back = 0; } if (!G && !m.back && bn % 4 === 0 && ph < .1) { m.to = POSES[HITS[(Math.floor(bn / 4) + Math.round(Math.abs(i - 2.5) - .5)) % HITS.length]]; m.back = P + 900; }
     const k = 1 - Math.exp(-dt * 26); for (let j = 0; j < 12; j++) m.p[j] += (m.to[j] - m.p[j]) * k; m.glow = Math.max(0, m.glow - dt * 3);
-    const d = Math.round(Math.abs(i - 2.5) - .5), q = m.p.slice(); q[8] += (bn % 2 ? 5 : -5) * (1 - beat) * (m.back ? .3 : 1); drawMan(g, (ex(i, yT) + ex(i + 1, yT)) / 2, yT + H * [.03, .01, -.012][d], ms * [1.2, 1.05, .92][d], i, q, beat, m.glow);
+    const d = Math.round(Math.abs(i - 2.5) - .5), q = m.p.slice(); q[8] += (bn % 2 ? 5 : -5) * (1 - beat) * (m.back ? .3 : 1); drawMan(g, W * (.2 + .12 * i), yT + H * [.03, .01, -.012][d], ms * [1.2, 1.05, .92][d], i, q, beat, m.glow);
   }
   if (!play) return;
   G.fx = G.fx.filter(f => { const q = (P - f.at) / 320; if (q > 1) return false; const a = ex(f.l, yJ), b = ex(f.l + 1, yJ); g.globalAlpha = 1 - q; g.strokeStyle = JUDGE[f.k][1]; g.lineWidth = 4 * (1 - q) + 1; g.beginPath(); g.ellipse((a + b) / 2, yJ, (b - a) * (.3 + q * .3), H * (.02 + q * .05), 0, 0, 7); g.stroke(); g.globalAlpha = 1; return true; });
