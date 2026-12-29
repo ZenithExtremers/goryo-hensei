@@ -194,8 +194,8 @@ function frame(ts) {
   if (play) {
     const ap = 2.9 / (1 + set.speed * .38); // 音符が出てから届くまでの秒
     for (let i = 0; i < NL; i++) if (G.press[i]) { quad(g, i, yT, H); g.fillStyle = LITE[i]; g.globalAlpha = .45; g.fill(); g.globalAlpha = 1; }
-    g.fillStyle = `rgba(255,255,255,${.75 + beat * .25})`; g.fillRect(0, yJ - 2.5, W, 5);
-    for (let i = 0; i < NL; i++) { const a = ex(i, yJ), b = ex(i + 1, yJ); g.beginPath(); g.ellipse((a + b) / 2, yJ, (b - a) * .4, H * .04, 0, 0, 7); g.fillStyle = G.press[i] ? LITE[i] : '#0a0c26'; g.fill(); g.strokeStyle = LITE[i]; g.lineWidth = 4; g.stroke(); }
+    g.fillStyle = `rgba(255,255,255,${.8 + beat * .2})`; g.fillRect(0, yJ - 1.5, W, 3); // 判定線は線だけ
+    for (let i = 0; i < NL; i++) if (G.press[i]) { g.fillStyle = LITE[i]; g.fillRect(ex(i, yJ), yJ - 2.5, ex(i + 1, yJ) - ex(i, yJ), 5); }
     let last = G.i0; while (last < G.notes.length && G.notes[last].t < u + ap) last++;
     for (let k = G.i0; k < last; k++) { // 同時押し：同じ時刻の音符を金色の帯でつなぐ
       const n = G.notes[k]; if (n.done || n.hold || n.fp) continue; let m = k; while (m + 1 < last && Math.abs(G.notes[m + 1].t - n.t) < .003) m++; if (m === k) continue;
@@ -221,7 +221,7 @@ function frame(ts) {
     const d = Math.round(Math.abs(i - 2.5) - .5), q = m.p.slice(); q[8] += (bn % 2 ? 5 : -5) * (1 - beat) * (m.back ? .3 : 1); drawMan(g, (ex(i, yT) + ex(i + 1, yT)) / 2, yT + H * [.03, .01, -.012][d], ms * [1.2, 1.05, .92][d], i, q, beat, m.glow);
   }
   if (!play) return;
-  G.fx = G.fx.filter(f => { const q = (P - f.at) / 320; if (q > 1) return false; const a = ex(f.l, yJ), b = ex(f.l + 1, yJ); g.globalAlpha = 1 - q; g.strokeStyle = JUDGE[f.k][1]; g.lineWidth = 7 * (1 - q) + 1; g.beginPath(); g.ellipse((a + b) / 2, yJ, (b - a) * (.4 + q * .35), H * (.045 + q * .07), 0, 0, 7); g.stroke(); g.globalAlpha = 1; return true; });
+  G.fx = G.fx.filter(f => { const q = (P - f.at) / 320; if (q > 1) return false; const a = ex(f.l, yJ), b = ex(f.l + 1, yJ); g.globalAlpha = 1 - q; g.strokeStyle = JUDGE[f.k][1]; g.lineWidth = 4 * (1 - q) + 1; g.beginPath(); g.ellipse((a + b) / 2, yJ, (b - a) * (.3 + q * .3), H * (.02 + q * .05), 0, 0, 7); g.stroke(); g.globalAlpha = 1; return true; });
   if (G.pop) { const q = (P - G.pop.at) / 480; if (q < 1) { const a = (ex(G.pop.l, yJ) + ex(G.pop.l + 1, yJ)) / 2; g.globalAlpha = 1 - q * q; text(JUDGE[G.pop.k][0], clamp(a, W * .08, W * .92), yJ - H * (.1 + .04 * Math.min(1, q * 4)), H * .06, JUDGE[G.pop.k][1]); g.globalAlpha = 1; } }
   const L = Math.max(14, W * .02), z = H * .052, late = G.delay / G.L.limit; // 左上：点と遅れ、右：コンボ
   text(score().toLocaleString(), L, H * .065, z * 1.15, '#fff', 'left'); text(G.delay ? `${G.delay}分遅れ` : '定時運行中', L, H * .145, z, late > .6 ? '#ff8a7d' : late > .3 ? '#ffe36b' : '#8ff0a4', 'left');
