@@ -87,7 +87,12 @@ function lanes(c) {
   for (let i = 0; i < NL; i++) { quad(c, i, yT, H); c.fillStyle = COL[i]; c.fill(); c.fillStyle = 'rgba(8,10,34,.42)'; c.fill(); }
   c.strokeStyle = '#fff'; c.lineWidth = 2.5; for (let i = 0; i <= NL; i++) { c.beginPath(); c.moveTo(ex(i, yT), yT); c.lineTo(ex(i, H), H); c.stroke(); }
 }
-addEventListener('resize', () => size()); addEventListener('orientationchange', () => setTimeout(size, 250));
+function fitTitle() { // タイトルは左の欄の幅に1行で収まる大きさにする
+  const h = document.querySelector('#logo h1'), box = $('logo'); if (!h || !box.clientWidth) return; const room = box.clientWidth - 26; let z = 44; h.style.fontSize = z + 'px';
+  while (h.scrollWidth > room && z > 14) h.style.fontSize = --z + 'px';
+}
+addEventListener('resize', () => { size(); fitTitle(); }); document.fonts && document.fonts.ready.then(fitTitle); setTimeout(fitTitle, 1500);
+ addEventListener('orientationchange', () => setTimeout(size, 250));
 
 // ---- 遊ぶ ----
 const JUDGE = [['定時！', '#ffe36b', .05, 1], ['良好', '#8ff0a4', .095, .7], ['ギリギリ', '#9fc6ff', .14, .35], ['遅延', '#ff8a7d', 0, 0]];
@@ -167,7 +172,7 @@ function result(ok) {
   $('fix').onclick = () => { set.offset = clamp(set.offset + m, -300, 300); save(); $('fix').disabled = true; $('fix').textContent = '直しました'; }; $('res').hidden = false;
 }
 function pause() { if (!G || G.st !== 'play') return; $('quit').textContent = G.o.test ? 'エディタに戻る' : 'やめる'; G.st = 'pause'; for (const id of [...G.down.keys()]) G.down.delete(id); G.press.fill(0); ac.suspend(); $('pause').hidden = true; $('halt').hidden = false; }
-function toMenu() { const t = G && G.o.test; stopSrc(); G = null; ac.resume(); for (const id of ['res', 'halt', 'pause']) $(id).hidden = true; if (t) { $('ed').hidden = false; return; } $('menu').hidden = false; menu(); }
+function toMenu() { const t = G && G.o.test; stopSrc(); G = null; ac.resume(); for (const id of ['res', 'halt', 'pause']) $(id).hidden = true; if (t) { $('ed').hidden = false; return; } $('menu').hidden = false; menu(); fitTitle(); }
 $('go').onclick = () => start(opts()); $('again').onclick = () => start(G.o); $('retry').onclick = () => { ac.resume(); start(G.o); }; $('quit').onclick = $('back').onclick = toMenu; $('pause').onclick = pause;
 $('resume').onclick = () => { $('halt').hidden = true; G.st = 'count'; G.cnt3 = performance.now(); ac.resume().then(() => ac.suspend()); const me = G; setTimeout(() => { if (G !== me || G.st !== 'count') return; ac.resume().then(() => { if (G !== me) return; G.lp = 0; for (const n of G.notes) if (n.hold && !n.done) { n.done = 1; n.hold = 0; G.cnt[0]++; G.sum++; } G.st = 'play'; $('pause').hidden = false; }); }, 2400); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G && G.st === 'count') { G.st = 'play'; } pause(); } });
@@ -231,7 +236,7 @@ function frame(ts) {
   if (G.say && t - G.say.at < G.say.d && t >= G.say.at) { const h = H * .105, y = H * .075; g.font = FONT(H * .052); const w = Math.min(W * .5, g.measureText(G.say.t).width + H * .12); g.fillStyle = '#0b0c1f'; rr(g, W / 2 - w / 2, y - h / 2, w, h, 6); g.fill(); g.strokeStyle = '#ff9d2e'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ff9d2e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(G.say.t, W / 2, y + 2, w - H * .05); }
   if (G.st === 'count') text(Math.max(1, 3 - Math.floor((P - G.cnt3) / 800)), W / 2, H * .6, H * .24, '#ffe36b');
 }
-size(true); menu(); openDb().then(menu); requestAnimationFrame(frame);
+size(true); fitTitle(); menu(); openDb().then(menu); requestAnimationFrame(frame);
 window.GR = { NL, dims: () => ({ W, H, dpr }), pt, audio, out: () => out, lag, tick, getBuf, putMeta, LEVELS, cur, set, save, charts, chartOf, menu, startTest: (s, ch, off) => start({ song: s, chart: ch, off, test: true }) };
 window.__t = { men, move, get G() { return G; }, press, release, now, lag };
 }
