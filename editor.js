@@ -122,9 +122,9 @@ $('erec').onclick = () => { if (E.rec) return stop(); if (P) stop(); keep(); E.r
 $('etest').onclick = () => { stop(); R.putMeta(E.s); R.startTest(E.s, E.ch, Math.max(0, E.cur - 1.5)); };
 $('ejd').onclick = () => { E.ch.lv = (E.ch.lv + 1) % 4; changed(); ui(); };
 $('ename').oninput = e => { E.ch.name = e.target.value.trim() || '名前なし'; changed(); };
-$('eclose').onclick = () => { stop(); clearTimeout(saveT); R.putMeta(E.s); E = null; $('ed').hidden = true; $('menu').hidden = false; R.menu(); };
+$('eclose').onclick = () => { stop(); clearTimeout(saveT); R.putMeta(E.s); E = null; $('ed').hidden = true; $('menu').hidden = false; BGM.play('menu'); R.menu(); };
 async function open(s, ch, rec) {
-  await R.getBuf(s); E = { s, ch, notes: ch.notes, cur: 0, zoom: 1, div: R.set.ediv || 4, rate: 1, tool: 'tap', pend: null, sel: null, selA: null, hist: [], redo: [], rp: new Map(), rec: false, msg: '', mt: 0 };
+  BGM.stop(.2); await R.getBuf(s); E = { s, ch, notes: ch.notes, cur: 0, zoom: 1, div: R.set.ediv || 4, rate: 1, tool: 'tap', pend: null, sel: null, selA: null, hist: [], redo: [], rp: new Map(), rec: false, msg: '', mt: 0 };
   $('ename').value = ch.name; $('menu').hidden = true; $('ed').hidden = false; ui(); if (rec) { E.rec = true; play(); say('曲に合わせてレーンをたたいてください'); }
 }
 (function loop() { requestAnimationFrame(loop); if (!E || $('ed').hidden) return; if (P) { const t = heard(); for (const n of E.notes) if (n[0] > P.last && n[0] <= t) { R.tick(); break; } P.last = t; E.cur = Math.min(t, E.s.dur); } draw(); })();

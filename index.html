@@ -81,6 +81,7 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1d2250;color:#fff
     <span>音符の速さ</span><div class="step"><button data-k="speed" data-d="-1" aria-label="遅く">−</button><output id="o-speed"></output><button data-k="speed" data-d="1" aria-label="速く">＋</button></div>
     <span>判定のずれ</span><div class="step"><button data-k="offset" data-d="-10" aria-label="早める">−</button><output id="o-offset"></output><button data-k="offset" data-d="10" aria-label="遅らせる">＋</button></div>
     <span>たたく音</span><button id="sfx"></button>
+    <span>BGM</span><button id="bgm"></button>
   </div><p class="note">音が出ないときは、消音モードを切ってください。Bluetoothのイヤホンは音が遅れるので、1回遊んだあと結果画面の「ずれを直す」を押すと合います。</p></details>
 </div></div>
 <button id="pause" aria-label="一時停止" hidden>❚❚</button>
@@ -106,7 +107,7 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1d2250;color:#fff
 </div></div>
 <div id="ren" class="over" hidden><div class="box"><h2>曲名を変える</h2><input id="rname" maxlength="60" aria-label="曲名"><div class="row"><button id="rok" class="g go">保存</button><button id="rno">やめる</button></div></div></div>
 </div>
-<script src="analyze.js"></script><script src="art.js"></script><script src="game.js"></script><script src="editor.js"></script>
+<script src="analyze.js"></script><script src="bgm.js"></script><script src="art.js"></script><script src="game.js"></script><script src="editor.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) { // 開くたびに新しい版を確かめ、入れ替わったら読み込み直す
   let had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); had = true; });
   navigator.serviceWorker.register('sw.js').then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }).catch(() => {}); }</script>

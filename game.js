@@ -17,6 +17,8 @@ async function delSong(id) { mem.delete(id); songs = songs.filter(s => s.id !== 
 let ac = null, out = null, src = null;
 function audio() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); } if (ac.state !== 'running') ac.resume().catch(() => {}); return ac; }
 function tone(f, at, len, v, type = 'sine') { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.value = f; a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(v, at + .004); a.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(a).connect(ac.destination); o.start(at); o.stop(at + len + .02); }
+BGM.init(audio, () => set.bgm !== false);
+document.addEventListener('pointerdown', () => { if (!G && !$('menu').hidden && !BGM.name) BGM.play('menu'); }, true);
 const chime = () => { const t = ac.currentTime; tone(880, t, .5, .13); tone(698, t + .22, .7, .13); };
 const tick = () => { if (set.sfx) { const t = ac.currentTime; tone(1900, t, .035, .12, 'triangle'); tone(1250, t, .05, .08, 'triangle'); } };
 const decode = (c, b) => new Promise((a, r) => { const p = c.decodeAudioData(b, a, r); p && p.catch && p.catch(r); });
@@ -72,13 +74,14 @@ function menu() {
   }));
   $('levels').replaceChildren(...LEVELS.map((l, i) => { const b = document.createElement('button'), m = document.createElement('small'); b.append(l.name, m); m.textContent = c ? (c.v === 4 ? chartOf(c, i).length + '個' : '作り直し') : '—'; b.setAttribute('aria-pressed', i === set.level); b.onclick = () => { set.level = i; save(); menu(); }; return b; }));
   for (const b of document.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', b.dataset.f === set.follow);
-  $('o-speed').textContent = set.speed; $('o-offset').textContent = (set.offset > 0 ? '+' : '') + set.offset + 'ms'; $('sfx').textContent = set.sfx ? 'あり' : 'なし'; $('theme').value = set.theme;
+  $('o-speed').textContent = set.speed; $('o-offset').textContent = (set.offset > 0 ? '+' : '') + set.offset + 'ms'; $('sfx').textContent = set.sfx ? 'あり' : 'なし'; $('bgm').textContent = set.bgm !== false ? 'あり' : 'なし'; $('theme').value = set.theme;
 }
 for (const k in THEMES) $('theme').add(new Option(THEMES[k].name, k));
 $('theme').onchange = e => { set.theme = e.target.value; save(); size(true); };
 $('add').onclick = () => { audio(); $('file').click(); };
 $('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); };
 $('sfx').onclick = () => { set.sfx = !set.sfx; save(); menu(); };
+$('bgm').onclick = () => { set.bgm = set.bgm === false; save(); if (set.bgm) BGM.play('menu'); else BGM.stop(.2); menu(); };
 for (const b of document.querySelectorAll('[data-f]')) b.onclick = () => { set.follow = b.dataset.f; save(); menu(); };
 for (const b of document.querySelectorAll('[data-k]')) b.onclick = () => { const k = b.dataset.k, [a, z] = k === 'speed' ? [1, 10] : [-300, 300]; set[k] = clamp(set[k] + +b.dataset.d, a, z); save(); menu(); };
 
@@ -110,7 +113,7 @@ const JUDGE = [['定時！', '#ffe36b', .05, 1], ['良好', '#8ff0a4', .095, .7]
 let G = null, buffers = { id: null, ab: null };
 const men = COL.map(() => ({ p: POSES.base.slice(), to: POSES.base, back: 0, n: 0, glow: 0 }));
 async function getBuf(s) { audio(); if (buffers.id !== s.id) { const d = await getData(s.id); buffers = { id: s.id, ab: await decode(ac, d.slice(0)) }; } return buffers.ab; }
-async function start(o = {}) { men.forEach(m => { m.back = 1; });
+async function start(o = {}) { BGM.stop(.3); men.forEach(m => { m.back = 1; });
   const s = o.song || cur(); if (!s) return; audio(); $('go').disabled = true; $('go').textContent = '乗車中…';
   try { await getBuf(s);
     if (!o.chart && s.v !== 4) { $('wmsg').textContent = `「${s.name}」の譜面を作り直しています`; $('work').hidden = false; prog(.1); const buf = await getData(s.id); Object.assign(s, await makeCharts(buffers.ab, s.name)); await putSong(s, buf); $('work').hidden = true; } }
@@ -190,13 +193,14 @@ function result(ok) {
   const e = G.err.slice().sort((a, b) => a - b), m = e.length > 15 ? Math.round(e[e.length >> 1] * 100) * 10 : 0; $('fix').hidden = Math.abs(m) < 20; $('fix').disabled = false; $('fix').textContent = `ずれを直す（${m > 0 ? '+' : ''}${m}ms）`;
   $('fix').onclick = () => { set.offset = clamp(set.offset + m, -300, 300); save(); $('fix').disabled = true; $('fix').textContent = '直しました'; };
   const tk = $('res').firstElementChild; tk.style.animation = 'none'; tk.offsetWidth; tk.style.animation = ''; const st = $('rank'); st.style.animation = 'none'; st.offsetWidth; st.style.animation = '';
+  BGM.jingle(ok ? 'clear' : 'fail', () => { if (!$('res').hidden) BGM.play('result'); });
   $('res').hidden = false; requestAnimationFrame(() => { for (const b of $('tab').querySelectorAll('i')) b.style.width = b.dataset.w + '%'; });
   const t0 = performance.now(), slow = !matchMedia('(prefers-reduced-motion:reduce)').matches; cancelAnimationFrame(resT);
   const up = () => { const q = slow ? Math.min(1, (performance.now() - t0) / 1100) : 1; $('pts').textContent = Math.round(p * (1 - (1 - q) ** 3)).toLocaleString() + '点'; if (q < 1) resT = requestAnimationFrame(up); }; up();
   men.forEach((mm, i) => setTimeout(() => { mm.to = POSES[ok ? HITS[(i + r) % HITS.length] : 'down']; mm.back = performance.now() + (ok ? 1e7 : 1e7); mm.glow = ok ? 1 : 0; }, 120 * i));
 }
 function pause() { if (!G || G.st !== 'play') return; $('quit').textContent = G.o.test ? 'エディタに戻る' : 'やめる'; G.st = 'pause'; for (const id of [...G.down.keys()]) G.down.delete(id); G.press.fill(0); ac.suspend(); $('pause').hidden = true; $('halt').hidden = false; }
-function toMenu() { men.forEach(m => { m.back = 1; }); const t = G && G.o.test; stopSrc(); G = null; ac.resume(); for (const id of ['res', 'halt', 'pause']) $(id).hidden = true; if (t) { $('ed').hidden = false; return; } $('menu').hidden = false; menu(); fitTitle(); }
+function toMenu() { men.forEach(m => { m.back = 1; }); const t = G && G.o.test; stopSrc(); G = null; ac.resume(); for (const id of ['res', 'halt', 'pause']) $(id).hidden = true; if (t) { BGM.stop(.2); $('ed').hidden = false; return; } BGM.play('menu'); $('menu').hidden = false; menu(); fitTitle(); }
 $('go').onclick = () => start(opts()); $('again').onclick = () => start(G.o); $('retry').onclick = () => { ac.resume(); start(G.o); }; $('quit').onclick = $('back').onclick = toMenu; $('pause').onclick = pause;
 $('resume').onclick = () => { $('halt').hidden = true; G.st = 'count'; G.cnt3 = performance.now(); ac.resume().then(() => ac.suspend()); const me = G; setTimeout(() => { if (G !== me || G.st !== 'count') return; ac.resume().then(() => { if (G !== me) return; G.lp = 0; for (const n of G.notes) if (n.hold && !n.done) { n.done = 1; n.hold = 0; G.cnt[0]++; G.sum++; } G.st = 'play'; $('pause').hidden = false; }); }, 2400); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G && G.st === 'count') { G.st = 'play'; } pause(); } });
